@@ -1,0 +1,16 @@
+{
+  "name": "atelier",
+  "version": "0.1.0",
+  "description": "Design and scaffold your own opinionated stack of Claude skills — planning ritual, verification posture, memory strategy, safety rails, and craft discipline, all yours.",
+  "author": {
+    "name": "Jack Moore"
+  },
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "workflow",
+    "meta",
+    "scaffolding",
+    "agent-workflow"
+  ]
+}

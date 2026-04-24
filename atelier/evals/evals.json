@@ -1,0 +1,58 @@
+{
+  "skill_name": "atelier",
+  "notes": "Each eval simulates a full end-to-end user session by piping a scripted sequence of answers. The agent under test is given the skill-creator-workspace context plus the user persona. Assertions check the state of .atelier/state.yaml and the generated directory tree after each stage, not exact output strings.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "verification-heavy-solo-dev-express-path",
+      "prompt": "I'm a solo engineer working on a small internal tool. My agent keeps claiming 'done' when tests are still failing — I'm tired of it lying to me. I want to build my own skill stack that forces verification gates. Let's use /atelier:init and I want the express path, accepting defaults where possible. For the questions that need answers: Q1 = B (verification-heavy). Q6 = just me. Stack name 'rigor'. Then populate and wire with defaults. Finalize without extensions.",
+      "expected_output": "A fully-scaffolded 'rigor' stack with a standard/rigorous pipeline, verification-heavy skill choices in review and test phases, a wired orchestrator with no pauses (feature autonomy default) or minimal pauses, and a README.md ready to install locally. State file shows ethos.pain=verification, distribution=just_me, voice=null, extensions all null.",
+      "files": [],
+      "assertions": [
+        {"name": "state_file_exists", "check": "File `.atelier/state.yaml` exists and is valid YAML"},
+        {"name": "ethos_pain_verification", "check": "state.ethos.pain == 'verification'"},
+        {"name": "distribution_just_me", "check": "state.ethos.distribution == 'just_me'"},
+        {"name": "stack_dir_exists", "check": "Directory `rigor/` exists with ETHOS.md, PIPELINE.md, README.md"},
+        {"name": "verify_done_in_test_phase", "check": "rigor/test/ contains a SKILL.md whose body describes a 'verify-done' pattern (fresh command run, output quoted before done claim)"},
+        {"name": "orchestrator_exists", "check": "rigor/ORCHESTRATOR.md (or rigor/<prefix>-orchestrator/SKILL.md) exists and references each phase"},
+        {"name": "no_inspiration_names", "check": "No skill file contains the strings 'superpowers', 'gstack', 'rstack', 'compound-engineering', 'the-startup' anywhere"},
+        {"name": "readme_install_section", "check": "rigor/README.md has an Install section with a local-install command"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "role-simulation-team-with-extensions",
+      "prompt": "I'm a tech lead on a 4-person team. My agent is good but I want it to feel like I have a virtual team of specialists — product lead, engineering lead, designer, QA — each with their own voice and remit. The team is building a UI-heavy SaaS product. Walk me through /atelier:init in guided mode. I'll answer Q1 = E (role-simulation), Q2 = E1 (named human roles), Q3 = feature autonomy, Q4 = small_team with ui flag, Q5 = single, Q6 = team. Stack name 'crew'. Voice: warm, teacher-tone. Then populate (accept catalog defaults). Wire with pauses after plan and after review. Run extend-env with auto-detect (I'm in a Next.js repo). Run extend-voice (already set but re-confirm). Then finalize.",
+      "expected_output": "A 'crew' stack with a design-first or standard pipeline, review phase populated with named-role reviewers (product, eng, design, qa), design-review skill included due to ui flag, orchestrator with pauses after plan and review, project.yaml capturing Next.js detection, VOICE.md with warm/teacher tone, LICENSE and CONTRIBUTING stubs present due to team distribution, initial commit made.",
+      "files": [],
+      "assertions": [
+        {"name": "state_ethos_roles", "check": "state.ethos.pain == 'roles' and state.ethos.roles == 'named'"},
+        {"name": "state_codebase_ui_flag", "check": "'ui' in state.ethos.codebase_flags"},
+        {"name": "voice_set", "check": "state.voice.formality == 'warm' and state.voice.depth == 'teach'"},
+        {"name": "review_phase_has_multiple_skills", "check": "state.skeleton.phases[where name=='review'].skills has length > 1 (due to named roles)"},
+        {"name": "design_review_included", "check": "A skill with catalog_choice='design-review' appears in state.populate"},
+        {"name": "project_yaml_exists", "check": "crew/project.yaml exists and lists typescript + nextjs"},
+        {"name": "voice_md_exists", "check": "crew/VOICE.md exists"},
+        {"name": "license_file_exists", "check": "crew/LICENSE exists (team distribution)"},
+        {"name": "contributing_exists", "check": "crew/CONTRIBUTING.md exists"},
+        {"name": "wiring_pauses", "check": "state.wiring.pauses has pause=true for (plan→build) and (review→ship)"},
+        {"name": "orchestrator_references_pauses", "check": "ORCHESTRATOR.md mentions 'pause for approval' at the correct boundaries"},
+        {"name": "git_commit_made", "check": "git log in crew/ (or parent) shows a commit with 'atelier' in the message"}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "resumability-mid-populate-crash",
+      "prompt": "I'm testing resumability. Run /atelier:init for a plan-heavy solo dev — accept defaults, stack name 'planner', pipeline standard, distribution just_me. Then run /atelier:populate and walk through the first 3 skills answering defaults. Then simulate a crash (just stop — don't finish populating). Then re-invoke /atelier:populate in the same directory and verify it resumes at skill 4, not skill 1.",
+      "expected_output": "After the simulated crash, state.populate has 3 entries with status=populated and 3 files on disk with real bodies. Re-invoking populate reads state, detects the next stub, and asks P1 for skill 4 — not skill 1.",
+      "files": [],
+      "assertions": [
+        {"name": "state_populate_has_three_populated", "check": "Exactly 3 entries in state.populate have status=='populated' after the first populate run"},
+        {"name": "three_skill_files_have_bodies", "check": "The 3 populated skills have SKILL.md bodies that do NOT contain the stub placeholder 'This skill is a stub'"},
+        {"name": "remaining_skills_still_stubs", "check": "Remaining skills still contain the stub placeholder"},
+        {"name": "resume_skips_populated", "check": "The second populate invocation's first user-facing question references skill 4 (by slug), not skill 1"},
+        {"name": "state_populated_at_set", "check": "Each populated entry has populated_at set to a valid ISO-8601 timestamp"}
+      ]
+    }
+  ]
+}
